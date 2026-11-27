@@ -47,6 +47,14 @@ f.onload=()=>sp.classList.add('off');
 fb.href=f.src;
 setTimeout(()=>{ if(!sp.classList.contains('off')) fb.style.display='inline-block'; },8000);
 
+// Navegação entre páginas sem sair da casca (evita o aviso do Google)
+addEventListener('message',e=>{
+  const d=e.data; if(!d||typeof d.obraNav!=='string')return;
+  if(!/(script\.google\.com|googleusercontent\.com)$/.test(new URL(e.origin).hostname))return;
+  sp.classList.remove('off'); fb.style.display='none';
+  f.src=APP_URL+'?pg='+encodeURIComponent(d.obraNav).replace('%26','&').replace('%3D','=');
+});
+
 // Service worker (necessário para instalar)
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 

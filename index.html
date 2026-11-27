@@ -52,6 +52,7 @@ addEventListener('message',e=>{
   const d=e.data; if(!d||typeof d.obraNav!=='string')return;
   const pg=d.obraNav;
   if(!/^(capa|orcamento|lancamentos|medicoes|cadastros|dashboard|relatorios|fotos)(&acao=[a-z]+)?$/.test(pg))return;
+  try{ e.source.postMessage({obraAck:1},'*'); }catch(x){}
   sp.classList.remove('off'); fb.style.display='none';
   f.src=APP_URL+'?pg='+pg;
 });

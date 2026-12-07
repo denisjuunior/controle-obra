@@ -25,6 +25,16 @@
       tela.appendChild(CO.topo('Caixa', 'Parcelas do financiamento e medições', h('button', { class: 'btn ia peq', type: 'button', onclick: lerLaudo }, UI.icone('faisca', 16), 'Ler laudo')));
       tela.appendChild(h('div', { class: 'grade q4' }, kpi('Previsto', r.previsto ? U.fmtRCurto(r.previsto) : '—', 'em parcelas', true), kpi('Liberado', U.fmtRCurto(r.liberado), r.previsto ? Math.round(r.liberado / r.previsto * 100) + '% do previsto' : ''),
         kpi('A liberar', U.fmtRCurto(r.aLiberar), ''), kpi('Obra executada', r.perc ? U.fmtNum(r.perc, 1) + '%' : '—', 'última medição')));
+      var pv = U.previsaoCaixa(Store.db.lancamentos, Store.db.orc_itens, Store.db.parcelas);
+      if (pv.orcado > 0) {
+        var linhas = [h('div', { class: 'lbl' }, 'Previsão até o fim da obra'),
+          h('div', { class: 'linha2' }, h('div', null, h('div', { class: 'sub2' }, 'Falta gastar (orçado − gasto)'), h('b', { class: 'num' }, U.fmtR(pv.restante))), h('div', null, h('div', { class: 'sub2' }, 'CAIXA ainda vai liberar'), h('b', { class: 'num' }, U.fmtR(pv.aReceber))))];
+        if (pv.estourou) linhas.push(h('div', { class: 'aviso er' }, 'O gasto já passou do orçamento total em ' + U.fmtR(pv.gasto - pv.orcado) + '. Atualize o orçamento para a previsão fazer sentido.'));
+        else if (pv.proprio > 0) linhas.push(h('div', { class: 'aviso av' }, 'Para terminar no orçamento, você vai precisar de ' + U.fmtR(pv.proprio) + ' de recursos próprios além das parcelas da CAIXA.'));
+        else linhas.push(h('div', { class: 'aviso ok' }, 'As parcelas que faltam cobrem o que resta do orçamento' + (pv.sobra ? ' (sobram ' + U.fmtR(pv.sobra) + ')' : '') + '.'));
+        if (pv.ritmo > 0) linhas.push(h('div', { class: 'sub2' }, 'Ritmo dos últimos meses: ' + U.fmtR(pv.ritmo) + ' por mês' + (pv.mesesRestantes != null && !pv.estourou ? ' — nesse ritmo o orçamento dura cerca de ' + U.fmtNum(pv.mesesRestantes, 1) + ' meses.' : '.')));
+        tela.appendChild(h('div', { class: 'cartao', style: { display: 'grid', gap: '10px' } }, linhas));
+      }
       var chips = h('div', { class: 'chips' });
       [['parcelas', 'Parcelas'], ['medicoes', 'Medições']].forEach(function (a) { chips.appendChild(h('button', { class: 'chip' + (aba === a[0] ? ' on' : ''), type: 'button', onclick: function () { aba = a[0]; tela.innerHTML = ''; self.montar(tela); } }, a[1])); });
       tela.appendChild(chips);

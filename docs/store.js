@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CFG = window.CO_CONFIG || {};
-  var TABELAS = ['lancamentos', 'orc_itens', 'medicoes', 'parcelas', 'fornecedores', 'etapas', 'cat_itens', 'unidades', 'forma_pag', 'cartoes', 'cotacoes', 'fotos'];
+  var TABELAS = ['lancamentos', 'orc_itens', 'medicoes', 'parcelas', 'fornecedores', 'etapas', 'cat_itens', 'unidades', 'forma_pag', 'cartoes', 'cotacoes', 'fotos', 'instalacoes'];
   var MARGEM_PULL_MS = 10 * 60 * 1000; // tolera relógios diferentes entre aparelhos
 
   function configurado() { return /^https:\/\//.test(CFG.API_URL || '') && /\.apps\.googleusercontent\.com$/.test(CFG.CLIENT_ID || ''); }
@@ -38,7 +38,7 @@
 
   // ---------------------------------------------------------- estado
   var Store = {
-    db: { lancamentos: [], orc_itens: [], medicoes: [], parcelas: [], fornecedores: [], etapas: [], cat_itens: [], unidades: [], forma_pag: [], cartoes: [], cotacoes: [], fotos: [] },
+    db: { lancamentos: [], orc_itens: [], medicoes: [], parcelas: [], fornecedores: [], etapas: [], cat_itens: [], unidades: [], forma_pag: [], cartoes: [], cotacoes: [], fotos: [], instalacoes: [] },
     fila: [],
     meta: { ultimoPull: '', modo: '', email: '', ultimaSync: '' },
     status: 'ok',          // ok | sincronizando | offline | erro | login | local

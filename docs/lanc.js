@@ -39,6 +39,7 @@
     },
     aoMudar: function () { if (this.corpo && document.body.contains(this.corpo)) this.lista(); },
     lista: function () {
+      CO.recalcularAltas();
       var self = this, hoje = U.hoje(), q = U.norm(F.q);
       var notas = U.agruparNotas(Store.db.lancamentos).filter(function (n) {
         if (F.forn && n.fornecedor !== F.forn) return false;
@@ -70,6 +71,8 @@
       });
     },
     cartaoNota: function (n) {
+      if (!CO.altasPreco) CO.recalcularAltas();
+      var ALTAS = CO.altasPreco;
       var corpo = h('div', { class: 'corpo', style: { display: 'none' } }), aberta = false;
       n.linhas.forEach(function (r) {
         var det = [r.qtd ? U.fmtNum(r.qtd) + ' ' + (r.unidade || '') : '', r.valor_unit ? '× ' + U.fmtR(r.valor_unit) : '', r.etapa].filter(Boolean).join(' · ');
@@ -84,9 +87,10 @@
       var etapas = {}; n.linhas.forEach(function (r) { if (r.etapa) etapas[r.etapa] = 1; });
       var autor = n.linhas[0] && n.linhas[0].por ? String(n.linhas[0].por).split('@')[0] : '';
       var ks = Object.keys(etapas);
+      var altas = n.linhas.filter(function (r) { return ALTAS[r.id]; });
       var cab = h('button', { class: 'cab', type: 'button', 'aria-expanded': 'false', onclick: function () { aberta = !aberta; corpo.style.display = aberta ? 'block' : 'none'; cab.setAttribute('aria-expanded', String(aberta)); } },
         h('span', { class: 'forn' }, n.fornecedor || '—'), h('span', { class: 'val num' }, U.fmtR(n.total)),
-        h('span', { class: 'meta' }, [U.fmtData(n.data), n.nf ? 'NF ' + n.nf : '', n.linhas.length + (n.linhas.length === 1 ? ' item' : ' itens'), ks.length === 1 ? ks[0] : (ks.length > 1 ? ks.length + ' etapas' : ''), autor && autoresDiferentes() ? 'por ' + autor : ''].filter(Boolean).join(' · ')),
+        h('span', { class: 'meta' }, [U.fmtData(n.data), n.nf ? 'NF ' + n.nf : '', n.linhas.length + (n.linhas.length === 1 ? ' item' : ' itens'), ks.length === 1 ? ks[0] : (ks.length > 1 ? ks.length + ' etapas' : ''), autor && autoresDiferentes() ? 'por ' + autor : ''].filter(Boolean).join(' · '), altas.length ? h('span', { class: 'etq av', style: { marginLeft: '6px' }, title: altas.map(function (r) { return r.item + ': ' + Math.round(ALTAS[r.id].pct * 100) + '% acima da média'; }).join('; ') }, 'preço alto') : null),
         h('span', { class: 'meta', style: { textAlign: 'right' } }, n.anexo ? '📎' : ''));
       return h('div', { class: 'nota' }, cab, corpo);
     }

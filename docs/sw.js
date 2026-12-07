@@ -1,6 +1,6 @@
 /* Controle de Obra — service worker: abre o app na hora e funciona sem internet. */
-var VERSAO = 'co-v2';
-var ARQUIVOS = ['./', 'index.html', 'app.css?v=2', 'config.js?v=2', 'util.js?v=2', 'store.js?v=2', 'ui.js?v=2', 'app.js?v=2', 'lanc.js?v=2', 'precos.js?v=2', 'cadastros.js?v=2', 'orc.js?v=2', 'caixa.js?v=2', 'fotos.js?v=2', 'rel.js?v=2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+var VERSAO = 'co-v4';
+var ARQUIVOS = ['./', 'index.html', 'app.css?v=4', 'config.js?v=4', 'util.js?v=4', 'store.js?v=4', 'ui.js?v=4', 'app.js?v=4', 'lanc.js?v=4', 'precos.js?v=4', 'cadastros.js?v=4', 'orc.js?v=4', 'caixa.js?v=4', 'fotos.js?v=4', 'rel.js?v=4', 'ferr.js?v=4', 'inst.js?v=4', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));

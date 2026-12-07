@@ -6,5 +6,5 @@ window.CO_CONFIG = {
   CLIENT_ID: '17847150960-dcpqdmlcavhfj4i3tnh4d4qav5q2s6ns.apps.googleusercontent.com',
   // Sistema antigo (continua funcionando, mesma planilha) — usado nos atalhos de "Mais"
   SISTEMA_ANTIGO: 'https://script.google.com/macros/s/AKfycbz3lOQwZbBXjzYR8-Vx4QcdH8laDNObn_g-ZYBV1GUi8atmC1QOHMyod1sXY3ch7A53/exec',
-  VERSAO: '2.0'
+  VERSAO: '3.0'
 };

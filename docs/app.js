@@ -6,8 +6,9 @@
   var atual = '', raiz;
 
   // [rota, rótulo, ícone, secundário]: no celular os secundários ficam dentro de "Mais"; no computador todos aparecem no menu lateral
-  var MENU = [['painel', 'Painel', 'painel'], ['lanc', 'Lançar', 'lanc'], ['orc', 'Orçamento', 'orc', 1], ['caixa', 'Caixa', 'caixa', 1], ['fotos', 'Fotos', 'fotos'], ['precos', 'Preços', 'precos'], ['rel', 'Relatórios', 'rel', 1], ['cad', 'Cadastros', 'cad', 1], ['mais', 'Mais', 'mais']];
+  var MENU = [['painel', 'Painel', 'painel'], ['lanc', 'Lançar', 'lanc'], ['orc', 'Orçamento', 'orc', 1], ['caixa', 'Caixa', 'caixa', 1], ['fotos', 'Fotos', 'fotos'], ['precos', 'Preços', 'precos'], ['rel', 'Relatórios', 'rel', 1], ['ferr', 'Ferramentas', 'faisca', 1], ['cad', 'Cadastros', 'cad', 1], ['mais', 'Mais', 'mais']];
 
+  CO.recalcularAltas = function () { var m = {}; U.altasDePreco(Store.db.lancamentos).forEach(function (x) { m[x.linha.id] = x; }); CO.altasPreco = m; return m; };
   CO.pref = function () { return Object.assign({ cidade: 'Mirassol, SP', raio: 10 }, Store.meta.pref || {}); };
   CO.salvarPref = function (p) { Store.meta.pref = Object.assign(CO.pref(), p); Store.persistirMeta(); };
 
@@ -29,7 +30,7 @@
     var nome = (location.hash.replace('#/', '') || 'painel').split('?')[0];
     if (!CO.paginas[nome]) nome = 'painel';
     atual = nome;
-    document.querySelectorAll('.nav button[data-p]').forEach(function (b) { b.classList.toggle('on', b.dataset.p === nome); b.setAttribute('aria-current', b.dataset.p === nome ? 'page' : 'false'); });
+    document.querySelectorAll('.nav button[data-p]').forEach(function (b) { var pai = (CO.paiDe && CO.paiDe[nome]) || nome; b.classList.toggle('on', b.dataset.p === pai); b.setAttribute('aria-current', b.dataset.p === pai ? 'page' : 'false'); });
     var tela = document.getElementById('tela'); tela.innerHTML = '';
     CO.paginas[nome].montar(tela);
     window.scrollTo(0, 0);
@@ -105,7 +106,7 @@
   CO.paginas.painel = {
     montar: function (tela) {
       var self = this; self.tela = tela;
-      var d = dadosPainel();
+      var d = dadosPainel(), altas = Object.keys(CO.recalcularAltas()).map(function (k) { return CO.altasPreco[k]; }).filter(function (x) { return x.linha.data >= U.somaDias(U.hoje(), -45); }).slice(0, 3);
       tela.appendChild(CO.topo('Painel', 'Como está a obra'));
       var kpi = function (rot, valor, sub, dest) { return h('div', { class: 'cartao kpi' + (dest ? ' dest' : '') }, h('div', { class: 'lbl' }, rot), h('div', { class: 'v num' }, valor), sub ? h('div', { class: 's' }, sub) : null); };
       var pct = d.orcTotal > 0 ? Math.round(d.total / d.orcTotal * 100) : null;
@@ -119,6 +120,7 @@
       var avisos = [];
       d.etapas.forEach(function (e) { if (e.orc > 0 && e.gasto > e.orc) avisos.push(['er', e.nome + ': gastou ' + U.fmtR(e.gasto) + ', ' + U.fmtR(e.gasto - e.orc) + ' acima do orçado.']); });
       d.etapas.forEach(function (e) { if (e.orc > 0 && e.gasto <= e.orc && e.gasto / e.orc >= 0.9) avisos.push(['av', e.nome + ' já usou ' + Math.round(e.gasto / e.orc * 100) + '% do orçamento.']); });
+      altas.forEach(function (x) { avisos.push(['av', x.linha.item + ': pagou ' + U.fmtR(x.linha.valor_unit) + ' em ' + U.fmtDataCurta(x.linha.data) + ' (' + (x.linha.fornecedor || '') + '), ' + Math.round(x.pct * 100) + '% acima da sua média de ' + U.fmtR(x.media) + '.']); });
       if (d.semEtapa) avisos.push(['av', d.semEtapa + (d.semEtapa === 1 ? ' lançamento está' : ' lançamentos estão') + ' sem etapa.']);
       if (d.proxima && d.proxima.data_prev) { var dias = U.diasEntre(U.hoje(), d.proxima.data_prev); avisos.push(['az', 'Parcela ' + (d.proxima.numero || '') + ' da CAIXA (' + U.fmtR(d.proxima.valor_liberado) + ') ' + (dias >= 0 ? 'prevista para ' + U.fmtData(d.proxima.data_prev) : 'estava prevista para ' + U.fmtData(d.proxima.data_prev)) + ' — ' + (d.proxima.status || '')]); }
       if (avisos.length) tela.appendChild(h('div', { style: { display: 'grid', gap: '8px' } }, avisos.slice(0, 5).map(function (a) { return h('div', { class: 'aviso ' + a[0] }, a[1]); })));

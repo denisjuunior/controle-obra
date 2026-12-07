@@ -176,3 +176,32 @@ hr.sep{border:none;border-top:1px solid var(--linha);margin:4px 0;width:100%}
   .tela{padding:0 !important;margin:0 !important;max-width:none !important}
   #rel-saida{border:none !important;padding:0 !important}
 }
+
+/* ---- Leva 3: ferramentas, mapa de instalações, comparação ---- */
+.ferr{display:flex;align-items:center;gap:14px;text-align:left;width:100%}
+.ferr .ic{width:48px;height:48px;border-radius:14px;background:var(--lar-claro);color:var(--lar);display:flex;align-items:center;justify-content:center;flex:none}
+.ferr .n{font-weight:800;font-size:15px}
+.rolagem{overflow-x:auto;padding:0}
+table.comp{border-collapse:collapse;width:100%;min-width:480px;font-size:13px}
+table.comp th,table.comp td{padding:9px 10px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+table.comp th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--cinza);position:sticky;top:0;background:#fff}
+table.comp td.num,table.comp th:not(:first-child){text-align:right}
+table.comp td.menor{background:var(--verde-claro);color:#065F46}
+table.comp tr.tot td{font-weight:800;background:var(--fundo2)}
+details summary{list-style:none} details summary::before{content:'▸ '} details[open] summary::before{content:'▾ '}
+.mapa-tela{position:fixed;inset:0;z-index:30;background:var(--fundo,#FAF8F5);display:flex;flex-direction:column;gap:8px;padding:10px;overflow:hidden}
+.mapa-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mapa-barra{display:flex;gap:6px;flex-wrap:wrap}
+.mapa-barra button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--linha);background:#fff;font-size:13px;font-weight:700;color:var(--suave)}
+.mapa-barra button.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.mapa-dica{font-size:13px;color:var(--suave);line-height:1.4}
+.mapa-sub{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mapa-sub select{height:36px;border-radius:10px;border:1px solid #E2DED6;padding:0 8px;font-size:14px;background:#fff}
+.mapa-sub input{height:36px;border-radius:10px;border:1px solid #E2DED6;padding:0 10px;font-size:16px;background:#fff}
+.mapa-area{flex:1;min-height:0;overflow:auto;border-radius:12px;background:#111;-webkit-overflow-scrolling:touch}
+.mapa-wrap{position:relative;width:100%;line-height:0}
+.mapa-wrap img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+.mapa-svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.mapa-info{display:grid;gap:2px;max-height:64px;overflow:auto}
+@media (min-width:960px){.mapa-tela{left:228px}}
+.mapa-topo{flex-wrap:wrap}.mapa-tit{font-size:15px}.mapa-topo .btn{padding:0 10px}

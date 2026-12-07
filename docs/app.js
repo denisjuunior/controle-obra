@@ -5,7 +5,8 @@
   CO.paginas = {};
   var atual = '', raiz;
 
-  var MENU = [['painel', 'Painel', 'painel'], ['lanc', 'Lançar', 'lanc'], ['precos', 'Preços', 'precos'], ['cad', 'Cadastros', 'cad'], ['mais', 'Mais', 'mais']];
+  // [rota, rótulo, ícone, secundário]: no celular os secundários ficam dentro de "Mais"; no computador todos aparecem no menu lateral
+  var MENU = [['painel', 'Painel', 'painel'], ['lanc', 'Lançar', 'lanc'], ['orc', 'Orçamento', 'orc', 1], ['caixa', 'Caixa', 'caixa', 1], ['fotos', 'Fotos', 'fotos'], ['precos', 'Preços', 'precos'], ['rel', 'Relatórios', 'rel', 1], ['cad', 'Cadastros', 'cad', 1], ['mais', 'Mais', 'mais']];
 
   CO.pref = function () { return Object.assign({ cidade: 'Mirassol, SP', raio: 10 }, Store.meta.pref || {}); };
   CO.salvarPref = function (p) { Store.meta.pref = Object.assign(CO.pref(), p); Store.persistirMeta(); };
@@ -37,7 +38,7 @@
     raiz.innerHTML = '';
     var nav = h('nav', { class: 'nav', 'aria-label': 'Menu principal' }, h('div', { class: 'marca' }, 'Controle de Obra'));
     MENU.forEach(function (m) {
-      nav.appendChild(h('button', { type: 'button', 'data-p': m[0], onclick: function () { CO.irPara(m[0]); } }, UI.icone(m[2]), m[1]));
+      nav.appendChild(h('button', { type: 'button', class: m[3] ? 'sec' : '', 'data-p': m[0], onclick: function () { CO.irPara(m[0]); } }, UI.icone(m[2]), m[1]));
     });
     raiz.appendChild(nav);
     raiz.appendChild(h('main', { id: 'tela', class: 'tela' }));
@@ -176,10 +177,13 @@
       tela.appendChild(h('div', { class: 'cartao', style: { display: 'grid', gap: '10px' } }, h('div', { class: 'lbl' }, 'Pesquisa de preços'), h('div', { class: 'linha2' }, UI.campo('Cidade da obra', cid), UI.campo('Raio', raio)),
         h('div', { class: 'sub2' }, 'A IA procura lojas perto dessa cidade e também lojas online que entregam nela.')));
 
+      // telas que no celular ficam fora da barra de baixo
+      var atalhos = h('div', { class: 'grade so-mobile' });
+      MENU.filter(function (m) { return m[3]; }).forEach(function (m) { atalhos.appendChild(h('button', { class: 'cartao atalho', type: 'button', onclick: function () { CO.irPara(m[0]); } }, UI.icone(m[2], 24), m[1])); });
+      tela.appendChild(atalhos);
       if (CFG.SISTEMA_ANTIGO) {
-        var base = CFG.SISTEMA_ANTIGO, a = function (rot, pg) { return h('a', { class: 'btn sec peq', href: base + '?pg=' + pg, target: '_blank', rel: 'noopener' }, rot); };
-        tela.appendChild(h('div', { class: 'cartao', style: { display: 'grid', gap: '10px' } }, h('div', { class: 'lbl' }, 'Ainda no sistema antigo'), h('div', { class: 'sub2' }, 'Estas telas chegam nas próximas levas. Enquanto isso, abrem o sistema de antes (mesma planilha).'),
-          h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, a('Orçamento', 'orcamento'), a('Medições CAIXA', 'medicoes'), a('Fotos da obra', 'fotos'), a('Relatórios', 'relatorios'), a('Dashboard antigo', 'dashboard'))));
+        tela.appendChild(h('div', { class: 'cartao', style: { display: 'grid', gap: '10px' } }, h('div', { class: 'lbl' }, 'Sistema antigo'), h('div', { class: 'sub2' }, 'Todas as telas já estão aqui. O sistema de antes continua funcionando com a mesma planilha, caso precise conferir algo.'),
+          h('div', null, h('a', { class: 'btn sec peq', href: CFG.SISTEMA_ANTIGO, target: '_blank', rel: 'noopener' }, 'Abrir sistema antigo'))));
       }
       var instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
       if (!instalado) {

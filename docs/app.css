@@ -153,3 +153,26 @@ hr.sep{border:none;border-top:1px solid var(--linha);margin:4px 0;width:100%}
 .folha .miolo > *{flex-shrink:0}
 .folha .pe .v{font-size:22px;font-weight:800;letter-spacing:-.02em}
 .folha .pe .lbl{margin-bottom:2px}
+
+/* ---- Leva 2: atalhos, galeria de fotos, relatórios, impressão ---- */
+.nav button.sec{display:none}
+.atalho{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;min-height:56px;text-align:left}
+.atalho svg{color:var(--lar)}
+.so-mobile{grid-template-columns:repeat(2,minmax(0,1fr))}
+.galeria{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:600px){.galeria{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:960px){.galeria{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.foto{position:relative;border:1px solid var(--linha);border-radius:14px;overflow:hidden;background:#fff;padding:0;text-align:left;display:flex;flex-direction:column}
+.foto img,.foto .sem-img{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--fundo2);display:flex;align-items:center;justify-content:center;color:var(--cinza)}
+.foto .leg{display:flex;justify-content:space-between;gap:6px;padding:7px 9px;font-size:12px;color:var(--cinza)}
+.foto .leg b{color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foto .pont{position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%;background:#F59F00;border:2px solid #fff}
+.tab-rel{display:grid;gap:12px}
+.linha-rel{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end}
+@media (min-width:960px){.nav button.sec{display:flex}.so-mobile{display:none}}
+@media print{
+  .nav,.fab,.topo,[data-nao-imprime],.toast{display:none !important}
+  body{background:#fff}
+  .tela{padding:0 !important;margin:0 !important;max-width:none !important}
+  #rel-saida{border:none !important;padding:0 !important}
+}

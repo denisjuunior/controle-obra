@@ -37,6 +37,10 @@
     mais2: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     seta: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+    orc: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    caixa: '<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 19v-6M15 19v-6M3 19h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    fotos: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4 4 3 3-2 4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    rel: '<path d="M7 3h8l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 12h6M10 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     faisca: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/>'
   };
   UI.icone = function (nome, tam) {
@@ -122,7 +126,7 @@
 
   // ---------------------------------------------------------- arquivos (foto/PDF) → base64
   /** Lê um arquivo; imagens grandes são reduzidas (lado maior 1800 px, JPEG 0.85). Devolve { nome, mime, base64 } */
-  UI.lerArquivo = function (file) {
+  UI.lerArquivo = function (file, maxLado) {
     return new Promise(function (ok, erro) {
       if (!file) return erro(new Error('Nenhum arquivo.'));
       var mime = file.type || '';
@@ -136,7 +140,7 @@
       if (!/^image\//.test(mime)) return erro(new Error('Envie uma foto, print ou PDF.'));
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
-        var max = 1800, w = img.naturalWidth, hh = img.naturalHeight, esc = Math.min(1, max / Math.max(w, hh));
+        var max = maxLado || 1800, w = img.naturalWidth, hh = img.naturalHeight, esc = Math.min(1, max / Math.max(w, hh));
         var c = document.createElement('canvas'); c.width = Math.round(w * esc); c.height = Math.round(hh * esc);
         var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
@@ -148,10 +152,11 @@
     });
   };
   /** Abre o seletor de arquivo/câmera. Devolve Promise<File|null> */
-  UI.escolherArquivo = function (aceita) {
+  UI.escolherArquivo = function (aceita, varios) {
     return new Promise(function (ok) {
       var i = h('input', { type: 'file', accept: aceita || 'image/*,application/pdf', style: { display: 'none' } });
-      i.onchange = function () { ok(i.files && i.files[0] || null); i.remove(); };
+      if (varios) i.multiple = true;
+      i.onchange = function () { ok(varios ? Array.prototype.slice.call(i.files || []) : (i.files && i.files[0] || null)); i.remove(); };
       document.body.appendChild(i); i.click();
     });
   };

@@ -142,6 +142,49 @@
   };
   U.variacao = function (novo, ref) { return ref > 0 ? (novo - ref) / ref : 0; };
 
+  // ---------------------------------------------------------- relatórios
+  var CHAVES_REL = { etapa: 'etapa', fornecedor: 'fornecedor', item: 'item', pagamento: 'forma_pag', mes: 'data', tipo: 'tipo_lanc' };
+  /** Soma lançamentos por etapa | fornecedor | item | pagamento | mes | tipo. Devolve [{nome, total, n, pct, media}] do maior para o menor (mês: cronológico). */
+  U.agrupar = function (linhas, por) {
+    var campo = CHAVES_REL[por] || 'etapa', mapa = {}, ordem = [], total = 0;
+    U.ativos(linhas).forEach(function (r) {
+      var v = Number(r.valor_total) || 0, bruto = campo === 'data' ? U.mesDe(r.data) : String(r[campo] || '').trim();
+      var nome = bruto || (campo === 'data' ? 'Sem data' : 'Sem ' + (por === 'pagamento' ? 'forma de pagamento' : por));
+      var k = U.norm(nome) || nome;
+      if (!mapa[k]) { mapa[k] = { nome: nome, total: 0, n: 0, qtd: 0, soma_unit: 0, n_unit: 0 }; ordem.push(k); }
+      var g = mapa[k]; g.total = U.arred(g.total + v); g.n++; total = U.arred(total + v);
+      var vu = Number(r.valor_unit) || 0; if (vu > 0) { g.soma_unit += vu; g.n_unit++; }
+    });
+    var lista = ordem.map(function (k) { var g = mapa[k]; return { nome: g.nome, total: g.total, n: g.n, pct: total ? g.total / total : 0, media: g.n_unit ? U.arred(g.soma_unit / g.n_unit) : 0 }; });
+    lista.sort(por === 'mes' ? function (a, b) { return a.nome < b.nome ? -1 : 1; } : function (a, b) { return b.total - a.total; });
+    return lista;
+  };
+  /** Filtra lançamentos: { de, ate, etapa, fornecedor, tipo, forma } */
+  U.filtrarLanc = function (linhas, f) {
+    f = f || {};
+    return U.ativos(linhas).filter(function (r) {
+      if (f.de && (r.data || '') < f.de) return false;
+      if (f.ate && (r.data || '9999') > f.ate) return false;
+      if (f.etapa && r.etapa !== f.etapa) return false;
+      if (f.fornecedor && r.fornecedor !== f.fornecedor) return false;
+      if (f.tipo && r.tipo_lanc !== f.tipo) return false;
+      if (f.forma && r.forma_pag !== f.forma) return false;
+      return true;
+    });
+  };
+  /** Texto CSV (separador ;, aspas quando preciso, BOM para o Excel abrir acentos). */
+  U.csv = function (cabecalho, linhas) {
+    var esc = function (v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return '\ufeff' + [cabecalho].concat(linhas).map(function (l) { return l.map(esc).join(';'); }).join('\r\n');
+  };
+  /** Situação de uma etapa frente ao orçamento: { orc, gasto, saldo, pct } */
+  U.situacaoEtapa = function (nome, orcItens, lancs) {
+    var k = U.norm(nome);
+    var orc = U.ativos(orcItens).filter(function (r) { return U.norm(r.etapa) === k; }).reduce(function (s, r) { return s + (Number(r.valor_total) || 0); }, 0);
+    var gasto = U.ativos(lancs).filter(function (r) { return U.norm(r.etapa) === k; }).reduce(function (s, r) { return s + (Number(r.valor_total) || 0); }, 0);
+    return { orc: U.arred(orc), gasto: U.arred(gasto), saldo: U.arred(orc - gasto), pct: orc > 0 ? gasto / orc : null };
+  };
+
   // ---------------------------------------------------------- agrupamentos do painel
   U.somaPor = function (linhas, chaveFn, valorFn) {
     var o = {}; (linhas || []).forEach(function (r) { var k = chaveFn(r); o[k] = U.arred((o[k] || 0) + valorFn(r)); }); return o;

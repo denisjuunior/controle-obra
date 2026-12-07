@@ -3,33 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5F3DC4">
-<meta name="description" content="Controle de pontos e milhas da família">
-<title>Minhas Milhas</title>
+<meta name="theme-color" content="#E8590C">
+<meta name="description" content="Controle de gastos da obra: lançamentos por nota, leitura de pedidos e pesquisa de preços com IA">
+<title>Controle de Obra</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Minhas Milhas">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Obra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=1">
 </head>
 <body>
-<div id="app"><div class="entrada"><div class="caixa"><h1>Minhas Milhas</h1></div></div></div>
-<script src="config.js?v=21"></script>
-<script src="engine.js?v=21"></script>
-<script src="store.js?v=21"></script>
-<script src="vault.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="leva2.js?v=21"></script>
-<script src="leva3.js?v=21"></script>
-<script src="leva4.js?v=21"></script>
-<script src="leva5.js?v=21"></script>
-<script src="leva6.js?v=21"></script>
-<script src="leva7.js?v=21"></script>
-<script src="leva8.js?v=21"></script>
-<script src="leva9.js?v=21"></script>
+<div id="app"><div class="tela" style="min-height:100dvh;justify-content:center;align-items:center"><b>Controle de Obra</b></div></div>
+<script src="config.js?v=1"></script>
+<script src="util.js?v=1"></script>
+<script src="store.js?v=1"></script>
+<script src="ui.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="lanc.js?v=1"></script>
+<script src="precos.js?v=1"></script>
+<script src="cadastros.js?v=1"></script>
+<script>CO.iniciar();</script>
 </body>
 </html>

@@ -1,8 +1,8 @@
-/* Minhas Milhas — dados no aparelho (IndexedDB), fila de envio, sincronização e login Google. */
+/* Controle de Obra — dados no aparelho (IndexedDB), fila de envio, sincronização e login Google. */
 (function () {
   'use strict';
-  var CFG = window.MM_CONFIG || {};
-  var TABELAS = ['membros', 'programas', 'contas', 'movimentos', 'config', 'cartoes', 'vip', 'vip_usos', 'reservas', 'rotas', 'cofre', 'clubes', 'transferencias', 'vouchers', 'vinculos', 'compras', 'promocoes', 'metas', 'planos'];
+  var CFG = window.CO_CONFIG || {};
+  var TABELAS = ['lancamentos', 'orc_itens', 'medicoes', 'parcelas', 'fornecedores', 'etapas', 'cat_itens', 'unidades', 'forma_pag', 'cartoes', 'cotacoes'];
   var MARGEM_PULL_MS = 10 * 60 * 1000; // tolera relógios diferentes entre aparelhos
 
   function configurado() { return /^https:\/\//.test(CFG.API_URL || '') && /\.apps\.googleusercontent\.com$/.test(CFG.CLIENT_ID || ''); }
@@ -12,7 +12,7 @@
   function abrirIDB() {
     return new Promise(function (ok) {
       try {
-        var req = indexedDB.open('minhas-milhas', 1);
+        var req = indexedDB.open('controle-obra', 1);
         req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
         req.onsuccess = function () { idb = req.result; ok(); };
         req.onerror = function () { idb = null; ok(); };
@@ -21,7 +21,7 @@
   }
   function ler(chave) {
     return new Promise(function (ok) {
-      if (!idb) { try { ok(JSON.parse(localStorage.getItem('mm_' + chave) || 'null')); } catch (e) { ok(null); } return; }
+      if (!idb) { try { ok(JSON.parse(localStorage.getItem('co_' + chave) || 'null')); } catch (e) { ok(null); } return; }
       var r = idb.transaction('kv', 'readonly').objectStore('kv').get(chave);
       r.onsuccess = function () { ok(r.result || null); };
       r.onerror = function () { ok(null); };
@@ -29,7 +29,7 @@
   }
   function gravar(chave, valor) {
     return new Promise(function (ok) {
-      if (!idb) { try { localStorage.setItem('mm_' + chave, JSON.stringify(valor)); } catch (e) {} ok(); return; }
+      if (!idb) { try { localStorage.setItem('co_' + chave, JSON.stringify(valor)); } catch (e) {} ok(); return; }
       var tx = idb.transaction('kv', 'readwrite');
       tx.objectStore('kv').put(valor, chave);
       tx.oncomplete = ok; tx.onerror = ok;
@@ -38,7 +38,7 @@
 
   // ---------------------------------------------------------- estado
   var Store = {
-    db: { membros: [], programas: [], contas: [], movimentos: [], config: [], cartoes: [], vip: [], vip_usos: [], reservas: [], rotas: [], cofre: [], clubes: [], transferencias: [], vouchers: [], vinculos: [], compras: [], promocoes: [], metas: [], planos: [] },
+    db: { lancamentos: [], orc_itens: [], medicoes: [], parcelas: [], fornecedores: [], etapas: [], cat_itens: [], unidades: [], forma_pag: [], cartoes: [], cotacoes: [] },
     fila: [],
     meta: { ultimoPull: '', modo: '', email: '', ultimaSync: '' },
     status: 'ok',          // ok | sincronizando | offline | erro | login | local
@@ -47,6 +47,13 @@
     configurado: configurado
   };
 
+  /** Descarta a cópia do aparelho e baixa tudo da planilha de novo (útil depois de mexer pelo sistema antigo). */
+  Store.recarregar = function () {
+    if (Store.fila.length) return Promise.reject(new Error('Ainda há alterações a enviar. Aguarde a sincronização e tente de novo.'));
+    TABELAS.forEach(function (t) { Store.db[t] = []; }); Store.meta.ultimoPull = '';
+    return persistir().then(function () { avisar(); return Store.sync(); });
+  };
+  Store.persistirMeta = function () { return persistir(); };
   Store.on = function (fn) { Store.ouvintes.push(fn); };
   function avisar() { Store.ouvintes.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); }
   function persistir() { return Promise.all([gravar('db', Store.db), gravar('fila', Store.fila), gravar('meta', Store.meta)]); }
@@ -54,7 +61,6 @@
   Store.iniciar = function () {
     return abrirIDB().then(function () { return Promise.all([ler('db'), ler('fila'), ler('meta')]); }).then(function (r) {
       if (r[0]) TABELAS.forEach(function (t) { Store.db[t] = r[0][t] || []; });
-      if (r[2] && !r[2].leva4) { r[2].ultimoPull = ''; r[2].leva2 = true; r[2].leva3 = true; r[2].leva4 = true; } // puxa tudo de novo para trazer as abas novas
       Store.fila = r[1] || [];
       if (r[2]) Store.meta = Object.assign(Store.meta, r[2]);
       if (Store.meta.modo === 'local') Store.status = 'local';
@@ -71,7 +77,7 @@
     var r = Object.assign({}, registro);
     if (!r.id) r.id = Store.novoId(tabela.slice(0, 2));
     r.atualizado_em = Store.agora();
-    if (tabela === 'movimentos' && !r.criado_em) r.criado_em = r.atualizado_em;
+    if (tabela === 'lancamentos' && !r.por && Store.meta.email) r.por = Store.meta.email;   // quem lançou (útil com mais de uma pessoa usando)
     var lista = Store.db[tabela], i = lista.findIndex(function (x) { return x.id === r.id; });
     if (i >= 0) lista[i] = Object.assign({}, lista[i], r); else lista.push(r);
     var final = i >= 0 ? lista[i] : r;
@@ -94,25 +100,33 @@
   // ---------------------------------------------------------- modo local (sem servidor)
   Store.usarLocal = function () {
     Store.meta.modo = 'local'; Store.status = 'local';
-    if (!Store.db.membros.length) semearLocal();
+    if (!Store.db.etapas.length) semearLocal();
     persistir(); avisar();
   };
   function semearLocal() {
-    var a = Store.agora();
-    Store.db.membros = [{ id: 'm_eu', nome: 'Eu', cor: '#5F3DC4', ordem: 1, atualizado_em: a }, { id: 'm_mae', nome: 'Mãe', cor: '#D6336C', ordem: 2, atualizado_em: a }];
-    Store.db.programas = [
-      { id: 'p_livelo', codigo: 'LV', nome: 'Livelo', tipo: 'banco', cor: '#D6336C', regra_clube: true, ordem: 1, site: 'livelo.com.br' },
-      { id: 'p_esfera', codigo: 'ES', nome: 'Esfera', tipo: 'banco', cor: '#0CA678', ordem: 2 },
-      { id: 'p_smiles', codigo: 'SM', nome: 'Smiles', tipo: 'aereo', cor: '#F76707', ordem: 3 },
-      { id: 'p_latam', codigo: 'LP', nome: 'LATAM Pass', tipo: 'aereo', cor: '#7048E8', regra_status: true, ordem: 4 },
-      { id: 'p_azul', codigo: 'AZ', nome: 'TudoAzul', tipo: 'aereo', cor: '#1C7ED6', ordem: 5 },
-      { id: 'p_accor', codigo: 'ALL', nome: 'Accor ALL', tipo: 'hotel', cor: '#F59F00', regra_renova: true, regra_meses_renova: 12, ordem: 6, ganho_moeda: 'EUR', ganho_pts: 25,
-        niveis: JSON.stringify([{ nome: 'Classic', bonus: 0, min: 0 }, { nome: 'Silver', bonus: 24, min: 2000 }, { nome: 'Gold', bonus: 48, min: 7000 }, { nome: 'Platinum', bonus: 76, min: 14000 }, { nome: 'Diamond', bonus: 100, min: 26000 }]) }
-    ].map(function (p) { p.atualizado_em = a; return p; });
-    Store.db.config = [{ id: 'meses_padrao', valor: '24', atualizado_em: a }];
-    Store.db.rotas = [['livelo', 'smiles'], ['livelo', 'latam'], ['livelo', 'azul'], ['esfera', 'smiles'], ['esfera', 'latam'], ['esfera', 'azul']].map(function (r) {
-      return { id: 'r_' + r[0] + '_' + r[1], origem_id: 'p_' + r[0], destino_id: 'p_' + r[1], proporcao: 1, bonus_atual: 0, bonus_max: 0, atualizado_em: a };
-    });
+    var a = Store.agora(), h = new Date();
+    function d(dias) { var x = new Date(h.getTime() - dias * 86400000); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+    var ets = ['Terreno', 'Projetos', 'Financiamento', 'Muro Arrimo', 'Terraplanagem', 'Fundação', 'Estrutura', 'Cobertura', 'Hidráulica', 'Elétrica', 'Reboco', 'Impermeabilização', 'Pisos', 'Gesso', 'Pintura', 'Esquadrias', 'Louças, Vidros e Metais', 'Acabamento', 'Iluminação', 'Marcenaria', 'Área Externa', 'Limpeza Final', 'Complementares'];
+    Store.db.etapas = ets.map(function (n, i) { return { id: 'e_' + i, nome: n, ordem: i + 1, atualizado_em: a }; });
+    Store.db.unidades = ['M', 'M²', 'M³', 'KG', 'UN', 'SACO', 'LITRO', 'BALDE', 'GALÃO', 'DIÁRIA', 'MENSAL', 'VB', 'HR', 'PC', 'CX', 'RL'].map(function (n, i) { return { id: 'u_' + i, sigla: n, atualizado_em: a }; });
+    Store.db.forma_pag = ['Pix', 'Dinheiro', 'Transferência Bancária', 'Boleto', 'Cartão de Crédito', 'Cartão de Débito', 'Cheque'].map(function (n, i) { return { id: 'f_' + i, nome: n, atualizado_em: a }; });
+    Store.db.cartoes = [{ id: 'c_1', nome: 'Visa Bradesco', bandeira: 'Visa', banco: 'Bradesco', atualizado_em: a }];
+    Store.db.fornecedores = [{ id: 'fo_1', nome: 'Megaforte', tipo: 'Fornecedor', atualizado_em: a }, { id: 'fo_2', nome: 'Jhone', tipo: 'Pedreiro', atualizado_em: a }, { id: 'fo_3', nome: 'Casa Show', tipo: 'Fornecedor', atualizado_em: a }];
+    Store.db.cat_itens = [['Estrutura', 'Cimento', 'SACO', 'Material'], ['Estrutura', 'Areia fina', 'M³', 'Material'], ['Estrutura', 'Cal hidratado', 'SACO', 'Material'], ['Estrutura', 'Brita', 'M³', 'Material'],
+      ['Hidráulica', 'Joelho 90 soldável', 'UN', 'Material'], ['Hidráulica', 'Tubo soldável', 'UN', 'Material'], ['Hidráulica', 'Luva soldável', 'UN', 'Material'], ['Hidráulica', 'Fita crepe', 'RL', 'Material'],
+      ['Mão de obra', 'Pedreiro', 'DIÁRIA', 'Empreitada']].map(function (c, i) { return { id: 'ci_' + i, categoria: c[0], item: c[1], unidade_pad: c[2], tipo_item: c[3], atualizado_em: a }; });
+    Store.db.orc_itens = [['Estrutura', 'Material', 'Cimento', 40000], ['Hidráulica', 'Material', 'Tubos e conexões', 6000], ['Estrutura', 'Empreitada', 'Pedreiro', 30000]].map(function (o, i) {
+      return { id: 'o_' + i, etapa: o[0], tipo_orc: o[1], item: o[2], qtd_orc: 1, valor_unit: o[3], valor_total: o[3], atualizado_em: a }; });
+    function L(i, dias, forn, etapa, item, cat, un, q, vu, forma, nf) {
+      return { id: 'l_' + i, data: d(dias), fornecedor: forn, tipo_forn: 'Fornecedor', etapa: etapa, tipo_lanc: 'Material', categoria: cat, item: item, unidade: un, qtd: q, valor_unit: vu,
+        valor_total: Math.round(q * vu * 100) / 100, forma_pag: forma, cartao: '', comprovante: nf, obs: '', grupo: 'g_' + nf, atualizado_em: a };
+    }
+    Store.db.lancamentos = [
+      L(1, 40, 'Megaforte', 'Estrutura', 'Cimento', 'Estrutura', 'SACO', 30, 41.5, 'Pix', '9001'), L(2, 40, 'Megaforte', 'Estrutura', 'Areia fina', 'Estrutura', 'M³', 4, 128, 'Pix', '9001'),
+      L(3, 12, 'Megaforte', 'Estrutura', 'Cimento', 'Estrutura', 'SACO', 20, 42.9, 'Pix', '9002'), L(4, 5, 'Casa Show', 'Hidráulica', 'Tubo soldável', 'Hidráulica', 'UN', 10, 27.51, 'Boleto', '321'),
+      { id: 'l_9', data: d(3), fornecedor: 'Jhone', tipo_forn: 'Pedreiro', etapa: 'Estrutura', tipo_lanc: 'Empreitada', categoria: 'Mão de obra', item: 'Pedreiro', unidade: 'DIÁRIA', qtd: 6, valor_unit: 250, valor_total: 1500, forma_pag: 'Pix', cartao: '', comprovante: '', obs: '', grupo: 'g_jhone1', atualizado_em: a }
+    ];
+    Store.db.parcelas = [{ id: 'pc_1', numero: 1, valor_liberado: 25000, data_prev: d(30), data_real: d(28), status: 'Liberada', atualizado_em: a }, { id: 'pc_2', numero: 2, valor_liberado: 25000, data_prev: d(-20), status: 'Aguardando medição', atualizado_em: a }];
   }
   Store.sairDoLocal = function () {
     // leva os dados criados no modo local para a nuvem
@@ -127,10 +141,10 @@
   var Auth = Store.auth = {
     pronto: false,
     token: function () {
-      var t = localStorage.getItem('mm_token'), exp = Number(localStorage.getItem('mm_exp') || 0);
+      var t = localStorage.getItem('co_token'), exp = Number(localStorage.getItem('co_exp') || 0);
       return t && exp > Date.now() + 60000 ? t : null;
     },
-    email: function () { return localStorage.getItem('mm_email') || ''; },
+    email: function () { return localStorage.getItem('co_email') || ''; },
     iniciar: function () {
       if (!configurado()) return Promise.resolve();
       return new Promise(function (ok) {
@@ -145,7 +159,7 @@
     pedir: function () { if (Auth.pronto) try { google.accounts.id.prompt(); } catch (e) {} },
     botao: function (el) { if (Auth.pronto && el) google.accounts.id.renderButton(el, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' }); },
     sair: function () {
-      ['mm_token', 'mm_exp', 'mm_email'].forEach(function (k) { localStorage.removeItem(k); });
+      ['co_token', 'co_exp', 'co_email'].forEach(function (k) { localStorage.removeItem(k); });
       try { google.accounts.id.disableAutoSelect(); } catch (e) {}
       Store.status = 'login'; avisar();
     }
@@ -159,9 +173,9 @@
       callback: function (resp) {
         try {
           var payload = JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-          localStorage.setItem('mm_token', resp.credential);
-          localStorage.setItem('mm_exp', String(payload.exp * 1000));
-          localStorage.setItem('mm_email', String(payload.email || '').toLowerCase());
+          localStorage.setItem('co_token', resp.credential);
+          localStorage.setItem('co_exp', String(payload.exp * 1000));
+          localStorage.setItem('co_email', String(payload.email || '').toLowerCase());
           Store.meta.email = String(payload.email || '').toLowerCase();
           Store.status = 'ok'; avisar(); Store.sync();
         } catch (e) { console.error(e); }
@@ -188,7 +202,6 @@
     if (rodando) { deNovo = true; return Promise.resolve(); }
     rodando = true; Store.status = 'sincronizando'; avisar();
 
-    if (Store.meta.papel === 'membro') Store.fila = [];   // acesso de leitura não envia nada
     var enviando = Store.fila.slice(0, 300);
     var p = enviando.length ? api('push', { ops: enviando }).then(function () {
       var enviados = {};
@@ -201,17 +214,13 @@
       return api('pull', { desde: desde });
     }).then(function (j) {
       mesclar(j.dados || {});
-      // leva 7: quem é você — admin (tudo) ou membro com acesso só à parte dele (leitura)
-      var papel = j.papel || 'admin', mid = j.membro_id || '';
-      if (Store.meta.papel !== papel || Store.meta.membroAcesso !== mid) { Store.meta.papel = papel; Store.meta.membroAcesso = mid; Store.mudouPapel = true; }
-      Store.meta.versaoApi = j.versao || '';
       Store.meta.ultimoPull = j.agora;
       Store.meta.ultimaSync = Store.agora();
       Store.status = Store.fila.length ? 'sincronizando' : 'ok';
       Store.erro = '';
       return persistir();
     }).catch(function (e) {
-      if (e.codigo === 'sem_login' || e.codigo === 'login_invalido') { localStorage.removeItem('mm_token'); Store.status = 'login'; Auth.pedir(); }
+      if (e.codigo === 'sem_login' || e.codigo === 'login_invalido') { localStorage.removeItem('co_token'); Store.status = 'login'; Auth.pedir(); }
       else if (e.codigo === 'sem_permissao') { Store.status = 'erro'; Store.erro = e.message; }
       else { Store.status = navigator.onLine ? 'erro' : 'offline'; Store.erro = e.message || 'Falha ao sincronizar'; }
     }).then(function () {
@@ -242,20 +251,17 @@
     return api('upload', { pasta: pasta, nome: nome, mime: mime, base64: base64 }).then(function (j) { return j.anexo; });
   };
 
-  /* Leva 5: IA (Gemini) pelo Apps Script. */
+  /* IA (Gemini) pelo Apps Script. */
   Store.ia = function (acao, dados) {
     if (Store.meta.modo === 'local' || !configurado()) return Promise.reject(new Error('A IA precisa da nuvem ligada (entre com o Google).'));
     if (!navigator.onLine) return Promise.reject(new Error('Sem internet agora — a IA precisa de conexão.'));
     if (!Auth.token()) { Auth.pedir(); return Promise.reject(new Error('Entre com o Google para usar a IA.')); }
-    return api(acao, dados).catch(function (e) {
-      if (e.codigo === 'acao_invalida') e.message = 'O servidor (Apps Script) ainda está na versão antiga e não conhece esta função. Substitua o Code.gs e o Engine.gs, rode o setup e publique uma nova versão da implantação.';
-      throw e;
-    });
+    return api(acao, dados);
   };
 
   window.addEventListener('online', function () { Store.sync(); });
   window.addEventListener('offline', function () { if (Store.meta.modo !== 'local') { Store.status = 'offline'; avisar(); } });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') Store.sync(); });
 
-  window.MMStore = Store;
+  window.CO = window.CO || {}; window.CO.Store = Store;
 })();

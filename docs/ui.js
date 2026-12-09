@@ -140,7 +140,7 @@
         r.onerror = function () { erro(new Error('Não consegui ler o arquivo.')); };
         r.readAsDataURL(file); return;
       }
-      if (!/^image\//.test(mime)) return erro(new Error('Envie uma foto, print ou PDF.'));
+      if (!/^image\//.test(mime) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || '')) return erro(new Error('Envie uma foto, print ou PDF.'));
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         var max = maxLado || 1800, w = img.naturalWidth, hh = img.naturalHeight, esc = Math.min(1, max / Math.max(w, hh));
@@ -150,17 +150,31 @@
         var nome = (file.name || 'foto').replace(/\.[a-z0-9]+$/i, '') + '.jpg';
         ok({ nome: nome, mime: 'image/jpeg', base64: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
       };
-      img.onerror = function () { URL.revokeObjectURL(url); erro(new Error('Não consegui abrir a imagem.')); };
+      img.onerror = function () { URL.revokeObjectURL(url); erro(new Error(/hei[cf]/i.test((file.name || '') + mime) ? 'Este formato de foto (HEIC) o navegador não abre. Use o botão Tirar foto, ou mude a câmera para o formato mais compatível (JPG).' : 'Não consegui abrir a imagem.')); };
       img.src = url;
     });
   };
   /** Abre o seletor de arquivo/câmera. Devolve Promise<File|null> */
-  UI.escolherArquivo = function (aceita, varios) {
+  UI.escolherArquivo = function (aceita, varios, camera) {
     return new Promise(function (ok) {
       var i = h('input', { type: 'file', accept: aceita || 'image/*,application/pdf', style: { display: 'none' } });
       if (varios) i.multiple = true;
+      if (camera) i.setAttribute('capture', 'environment');   // abre a câmera do celular direto
       i.onchange = function () { ok(varios ? Array.prototype.slice.call(i.files || []) : (i.files && i.files[0] || null)); i.remove(); };
       document.body.appendChild(i); i.click();
+    });
+  };
+  /** Pergunta de onde vem a foto: câmera agora ou galeria. Devolve Promise<File[]> (ou File, se !varios). */
+  UI.fonteFoto = function (varios, comPdf) {
+    return new Promise(function (ok) {
+      var f;
+      var pega = function (cam) { return function () { var p = UI.escolherArquivo('image/*', cam ? false : varios, cam); f.fechar(); p.then(function (r) { ok(varios ? (Array.isArray(r) ? r : (r ? [r] : [])) : r); }); }; };
+      f = UI.folha('Adicionar foto', [
+        h('div', { style: { display: 'grid', gap: '10px' } },
+          h('button', { class: 'btn', type: 'button', onclick: pega(true) }, UI.icone('cam', 20), ' Tirar foto agora'),
+          h('button', { class: 'btn sec', type: 'button', onclick: pega(false) }, varios ? 'Escolher da galeria (várias)' : 'Escolher da galeria'),
+          comPdf ? h('button', { class: 'btn sec', type: 'button', onclick: function () { var p = UI.escolherArquivo('application/pdf,image/*'); f.fechar(); p.then(ok); } }, 'Escolher PDF ou arquivo') : null)
+      ]);
     });
   };
 })();

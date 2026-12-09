@@ -47,13 +47,13 @@
   };
 
   function adicionar() {
-    UI.escolherArquivo('image/*', true).then(function (arqs) {
+    UI.fonteFoto(true).then(function (arqs) {
       if (!arqs || !arqs.length) return;
-      var c = UI.carregando('Enviando fotos…'), ok = 0, falhas = 0, i = 0, ctx = { comodos: comodos(), etapas: nomes('etapas', 'nome') }, ia = usaIA();
+      var c = UI.carregando('Enviando fotos…'), ok = 0, falhas = 0, erro1 = '', i = 0, ctx = { comodos: comodos(), etapas: nomes('etapas', 'nome') }, ia = usaIA();
       function proxima() {
         if (i >= arqs.length) {
           c.fechar();
-          UI.toast(ok + (ok === 1 ? ' foto salva' : ' fotos salvas') + (falhas ? ' · ' + falhas + ' falharam' : '') + (ia && ok ? '. Toque numa foto para conferir.' : '.'), falhas ? 'er' : '');
+          UI.toast(ok + (ok === 1 ? ' foto salva' : ' fotos salvas') + (falhas ? ' · ' + falhas + ' falharam' + (erro1 ? ' (' + erro1 + ')' : '') : '') + (ia && ok ? '. Toque numa foto para conferir.' : '.'), falhas ? 'er' : '');
           return;
         }
         var arq = arqs[i++]; c.texto('Foto ' + i + ' de ' + arqs.length + (ia ? ' (enviando e analisando)…' : '…'));
@@ -64,7 +64,7 @@
         }).then(function (r) {
           var a = r[0], x = CO.fotoDaIA(r[1], ctx);
           Store.salvar('fotos', { data: U.hoje(), comodo: x.comodo, etapa: x.etapa, descricao: x.descricao, alertas: x.alertas, arquivo: a.nome, url: a.url, drive_id: a.id }); ok++;
-        }).catch(function (e) { falhas++; if (falhas === 1) UI.toast(e.message || 'Falha ao enviar uma foto.', 'er'); }).then(proxima);
+        }).catch(function (e) { falhas++; if (!erro1) erro1 = e.message || 'falha ao enviar'; }).then(proxima);
       }
       proxima();
     });

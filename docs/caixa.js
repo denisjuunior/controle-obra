@@ -97,7 +97,7 @@
 
   // ---------------------------------------------------------- IA: ler o laudo de medição
   function lerLaudo() {
-    UI.escolherArquivo('application/pdf,image/*').then(function (file) {
+    UI.fonteFoto(false, true).then(function (file) {
       if (!file) return;
       var c = UI.carregando('Lendo o laudo…'), a;
       UI.lerArquivo(file).then(function (arq) {

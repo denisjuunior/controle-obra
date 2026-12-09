@@ -71,7 +71,7 @@
 
   // ---------------------------------------------------------------- nova marcação
   function novo() {
-    UI.escolherArquivo('image/*').then(function (f) {
+    UI.fonteFoto(false).then(function (f) {
       if (!f) return;
       var c = UI.carregando('Abrindo a foto…');
       UI.lerArquivo(f, 1600).then(function (a) {

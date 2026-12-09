@@ -132,7 +132,7 @@
         anexoBox.appendChild(h('button', { class: 'link', type: 'button', onclick: function () { estado.anexo = ''; estado.mudou = true; desenharAnexo(); } }, 'Remover'));
       } else {
         anexoBox.appendChild(h('button', { class: 'btn sec peq', type: 'button', onclick: function () {
-          UI.escolherArquivo().then(function (f) { if (!f) return; var c = UI.carregando('Enviando anexo…');
+          UI.fonteFoto(false, true).then(function (f) { if (!f) return; var c = UI.carregando('Enviando anexo…');
             UI.lerArquivo(f).then(function (a) { return Store.upload('pedidos', a.nome, a.mime, a.base64); }).then(function (r) { estado.anexo = r.url; estado.mudou = true; desenharAnexo(); UI.toast('Anexo enviado.'); })
               .catch(function (e) { UI.toast(e.message, 'er'); }).then(function () { c.fechar(); }); });
         } }, '📎 Anexar foto ou PDF'));
@@ -278,7 +278,7 @@
   // ================================================================ IA: LER PEDIDO
   /** Abre o seletor (ou usa o arquivo dado), manda para a IA e preenche a nota. api = janela já aberta (opcional). */
   Lanc.lerPedido = function (api, arquivo) {
-    var pega = arquivo ? Promise.resolve(arquivo) : UI.escolherArquivo('image/*,application/pdf');
+    var pega = arquivo ? Promise.resolve(arquivo) : UI.fonteFoto(false, true);
     pega.then(function (f) {
       if (!f) return;
       var c = UI.carregando('Lendo o pedido…');

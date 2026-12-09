@@ -76,7 +76,7 @@
 
   // ---------------------------------------------------------- IA: ler um orçamento em PDF/foto e propor os itens
   function lerOrcamento() {
-    UI.escolherArquivo('image/*,application/pdf').then(function (file) {
+    UI.fonteFoto(false, true).then(function (file) {
       if (!file) return;
       var c = UI.carregando('Lendo o orçamento…');
       UI.lerArquivo(file).then(function (a) {
